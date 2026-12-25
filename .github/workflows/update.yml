@@ -1,0 +1,56 @@
+# 世界ランキングの表をサーバーから写して、GitHub Pages に置く。
+#   r/<板>_<期間>.txt  順位表（サーバーの /export）
+#   news.txt           お知らせ
+#   a/<言語>.txt       案内所に届いた質問への答え
+name: update
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the tables
+        env:
+          EXPORT: ${{ vars.EXPORT_URL }}
+        run: |
+          mkdir -p site/r
+          curl -fsS --retry 4 --retry-delay 10 --max-time 60 "$EXPORT" -o export.json
+          node -e '
+            const fs = require("fs"), all = JSON.parse(fs.readFileSync("export.json", "utf8"));
+            const names = Object.keys(all).filter(n => /^\d+_\d$/.test(n));
+            if (names.length < 55) throw new Error("tables: " + names.length);
+            for (const n of names) fs.writeFileSync("site/r/" + n + ".txt", all[n]);'
+          cp -r news.txt a site/
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Keep the schedule alive (GitHub stops it after 60 days without a commit)
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt $(( 40 * 86400 )) ]; then
+            date -u +%F > alive.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add alive.txt
+            git commit -m "Keep the schedule alive"
+            git push
+          fi
