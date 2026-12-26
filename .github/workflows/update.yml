@@ -1,5 +1,6 @@
 # 世界ランキングの表をサーバーから写して、GitHub Pages に置く。
 #   r/<板>_<期間>.txt  順位表（サーバーの /export）
+#   faces.png          順位表に出る人のアイコン（faces.mjs）
 #   news.txt           お知らせ
 #   a/<言語>.txt       案内所に届いた質問への答え
 name: update
@@ -36,6 +37,7 @@ jobs:
             const names = Object.keys(all).filter(n => /^\d+_\d$/.test(n));
             if (names.length < 55) throw new Error("tables: " + names.length);
             for (const n of names) fs.writeFileSync("site/r/" + n + ".txt", all[n]);'
+          node faces.mjs export.json site/faces.png
           cp -r news.txt a site/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
