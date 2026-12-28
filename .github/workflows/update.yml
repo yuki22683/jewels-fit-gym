@@ -38,7 +38,7 @@ jobs:
             if (names.length < 55) throw new Error("tables: " + names.length);
             for (const n of names) fs.writeFileSync("site/r/" + n + ".txt", all[n]);'
           node faces.mjs export.json site/faces.png
-          cp -r news.txt a site/
+          cp -r news.txt index.html a site/
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
